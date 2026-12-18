@@ -3,11 +3,14 @@ import {useEffect} from 'react';
 import {usePathname} from 'next/navigation';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import {useMotionMode} from '@/lib/motion/governor';
+import {LIT_AT} from './ScrollHighlight';
 
 // Sticky stacking: inside a `.stack-group`, each `[data-stack]` panel that is
 // followed by another one sticks, and recedes while the next slides over it.
 // A panel taller than the viewport sticks by its bottom edge, so all of its
-// content scrolls past before anything covers it.
+// content scrolls past before anything covers it. Inside [data-highlight] that
+// edge is the reading line instead of the bottom of the screen, so the scroll
+// highlight (ScrollHighlight) has lit every word before the next panel arrives.
 //
 // Progress is read from the next panel's live position every frame rather than
 // from ScrollTrigger: ScrollTrigger measures start/end once, and a stuck panel's
@@ -18,8 +21,12 @@ const RADIUS = 24; // px corner radius at full cover
 const DIM = 0.4; // brightness lost at full cover
 const BLUR = 6; // px blur at full cover (fine pointers only)
 const FROST_BELOW_ALPHA = 0.9; // panels more transparent than this get frosted glass
+// Highlighted panels stick later (at the reading line), so they are covered over a shorter scroll;
+// a stronger cover keeps them feeling as weighty as the rest.
+const STRONG = {shrink: 0.12, dim: 0.55, blur: 9};
+const NORMAL = {shrink: SHRINK, dim: DIM, blur: BLUR};
 
-type Pair = {panel: HTMLElement; next: HTMLElement; visible: number};
+type Pair = {panel: HTMLElement; next: HTMLElement; visible: number; cover: typeof NORMAL};
 
 // Alpha of a computed background-color, in any of the forms browsers return.
 function alpha(color: string): number {
@@ -45,27 +52,30 @@ export default function StackPanels() {
 
     const update = () => {
       frame = 0;
-      for (const {panel, next, visible} of pairs) {
+      for (const {panel, next, visible, cover} of pairs) {
         const p = Math.min(1, Math.max(0, 1 - next.getBoundingClientRect().top / visible));
         // Cleared at rest: a transform or filter makes the panel a containing
         // block, which would break fixed or pinned content inside it.
         if (p <= 0.001) { clear(panel); continue; }
-        panel.style.transform = `scale(${1 - SHRINK * p})`;
+        panel.style.transform = `scale(${1 - cover.shrink * p})`;
         panel.style.borderRadius = `${RADIUS * p}px`;
         panel.style.overflow = 'clip';
-        panel.style.filter = `brightness(${1 - DIM * p})${blur ? ` blur(${BLUR * p}px)` : ''}`;
+        panel.style.filter = `brightness(${1 - cover.dim * p})${blur ? ` blur(${cover.blur * p}px)` : ''}`;
       }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
 
+    const highlighting = 'highlights' in CSS;
     const measure = () => {
-      const vh = innerHeight;
       for (const pair of pairs) {
         const h = pair.panel.offsetHeight;
-        pair.visible = Math.min(h, vh);
-        pair.panel.style.setProperty('--stack-top', `${Math.min(0, vh - h)}px`);
+        const highlighted = highlighting && pair.panel.closest('[data-highlight]') !== null;
+        const reach = highlighted ? Math.round(innerHeight * LIT_AT) : innerHeight;
+        pair.cover = highlighted ? STRONG : NORMAL;
+        pair.visible = Math.min(h, reach);
+        pair.panel.style.setProperty('--stack-top', `${Math.min(0, reach - h)}px`);
         // Shrink toward the centre of the part that is on screen while stuck.
-        pair.panel.style.transformOrigin = `50% ${h > vh ? h - vh / 2 : h / 2}px`;
+        pair.panel.style.transformOrigin = `50% ${h - pair.visible / 2}px`;
       }
       schedule();
     };
@@ -93,7 +103,7 @@ export default function StackPanels() {
         const next = panel.nextElementSibling;
         if (!(next instanceof HTMLElement) || !next.matches('[data-stack]')) return;
         panel.classList.add('is-stacking');
-        pairs.push({panel, next, visible: innerHeight});
+        pairs.push({panel, next, visible: innerHeight, cover: NORMAL});
         resize.observe(panel);
       });
       measure();

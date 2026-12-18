@@ -15,7 +15,7 @@ export default async function Home() {
     <Hero profile={data.settings} />
     </div>
     <Rail projects={featured.length ? featured : data.projects} />
-    <div className="stack-group">
+    <div className="stack-group" data-highlight>
     <section data-stack id="experience" className="chapter timeline-chapter light-chapter" data-chapter-theme="light" aria-label="Experience">
       <Timeline title="Experience" entries={data.journey} />
     </section>

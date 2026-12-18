@@ -33,19 +33,15 @@ export const metadata: Metadata = {
   openGraph: {...baseOpenGraph, type: "website", url: "/"},
 };
 
-// Pre-paint motion mode — PRD §14.4. Reads the explicit choice (cookie,
-// falling back to localStorage) and stamps it on <html> before first paint,
-// so there is no flash. If there is no explicit choice, the attribute is
-// left unset and the prefers-reduced-motion media query in
-// styles/tokens.css decides instead.
+// Motion is on for every visit: the motion toggle only lasts for the current page view, and only the
+// visitor's prefers-reduced-motion setting (styles/tokens.css, lib/motion/governor) starts the site calm.
+// This clears the choice older versions saved, which otherwise kept returning visitors stuck in calm mode.
+// (The script also keeps the layout reading the request nonce, so it stays dynamically rendered.)
 const MOTION_PREPAINT_SCRIPT = `
 (function () {
   try {
-    var m = document.cookie.match(/(?:^|; )motion-mode=(full|calm)/);
-    var mode = m ? m[1] : localStorage.getItem('motion-mode');
-    if (mode === 'full' || mode === 'calm') {
-      document.documentElement.dataset.motion = mode;
-    }
+    document.cookie = 'motion-mode=; path=/; max-age=0; samesite=lax';
+    localStorage.removeItem('motion-mode');
   } catch (e) {}
 })();
 `;

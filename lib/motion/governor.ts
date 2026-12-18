@@ -12,7 +12,8 @@ export function readInitialMotionMode():MotionMode {
 export function useMotionModeState():ContextValue {
  const [mode,setState]=useState<MotionMode>('full');
  useEffect(()=>{const media=matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setState(readInitialMotionMode());sync();media.addEventListener('change',sync);return()=>media.removeEventListener('change',sync);},[]);
- const setMode=useCallback((next:MotionMode)=>{setState(next);document.documentElement.dataset.motion=next;try{localStorage.setItem('motion-mode',next);document.cookie=`motion-mode=${next}; path=/; max-age=31536000; samesite=lax`;}catch{/* Preference still applies in memory. */}},[]);
+ // Not saved: every visit starts with motion on (see app/layout.tsx).
+ const setMode=useCallback((next:MotionMode)=>{setState(next);document.documentElement.dataset.motion=next;},[]);
  return useMemo(()=>({mode,setMode}),[mode,setMode]);
 }
 export function useMotionMode(){const value=useContext(MotionModeContext);if(!value)throw new Error('Missing MotionRoot');return value;}

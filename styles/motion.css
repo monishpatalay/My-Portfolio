@@ -55,3 +55,8 @@
   .page-shell > .stack-group > [data-stack] { padding-block: 44px; }
   .page-shell > .stack-group > [data-stack]:first-child { padding-top: 104px; padding-bottom: 24px; }
 }
+
+/* Reading highlight (components/motion/ScrollHighlight.tsx): words not yet reached are dimmed, and the
+   line or so at the edge is half lit. Mixed from each section's own --text, so it suits light and dark. */
+::highlight(scroll-dim){color:color-mix(in srgb,var(--text) 22%,transparent)}
+::highlight(scroll-near){color:color-mix(in srgb,var(--text) 58%,transparent)}
