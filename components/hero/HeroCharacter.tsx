@@ -23,7 +23,8 @@ export default function HeroCharacter(){
  const [visible,setVisible]=useState(false),[ready,setReady]=useState(false);
  const [clip,setClipState]=useState<Clip>({...IDLE,id:0}),[line,setLine]=useState<keyof typeof LINES|null>(null),[greeting,setGreeting]=useState(false);
  const setClip=useCallback((next:Omit<Clip,'id'>)=>{current.current=next.name;setClipState({...next,id:++seq.current});},[]);
- useEffect(()=>{const el=box.current,clips=clipTimers.current,lines=lineTimers.current;if(!el)return;const io=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting));io.observe(el);return()=>{io.disconnect();[...clips.splice(0),...lines.splice(0)].forEach(clearTimeout);};},[]);
+ useEffect(()=>{const el=box.current,clips=clipTimers.current,lines=lineTimers.current;if(!el)return;// Visible means on screen and not fully covered by the next stacked panel (StackPanels sets data-covered).
+ let onScreen=false;const panel=el.closest('[data-stack]');const sync=()=>setVisible(onScreen&&!panel?.hasAttribute('data-covered'));const io=new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;sync();});io.observe(el);const mo=new MutationObserver(sync);if(panel)mo.observe(panel,{attributes:true,attributeFilter:['data-covered']});return()=>{io.disconnect();mo.disconnect();[...clips.splice(0),...lines.splice(0)].forEach(clearTimeout);};},[]);
  useEffect(()=>{
   if(still||!ready||clip.name!=='idle')return;
   const id=window.setTimeout(()=>setClip({name:'walk',times:Infinity,path:'circle'}),BORED_MIN_MS+Math.random()*(BORED_MAX_MS-BORED_MIN_MS));

@@ -45,6 +45,9 @@
 @media (hover: hover) {
   .stack-group > [data-stack].stack-frost { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 }
+/* The projects slide over the hero dark on dark: a hairline edge and a shadow cast up onto the
+   hero mark where the new page begins. */
+.stack-group > .rail-section { border-top: 1px solid var(--hairline-strong); box-shadow: 0 -24px 48px rgb(0 0 0 / 0.45); }
 /* Inner pages: panels run edge to edge, and the page's own padding moves into them. */
 .page-shell:has(> .stack-group) { padding-top: 0; padding-bottom: 0; }
 .page-shell > .stack-group > [data-stack] { margin-inline: calc(-1 * var(--gutter)); padding: 56px var(--gutter); }

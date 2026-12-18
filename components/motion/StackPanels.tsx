@@ -38,6 +38,7 @@ function alpha(color: string): number {
 }
 
 function clear(panel: HTMLElement) {
+  panel.removeAttribute('data-covered');
   panel.style.transform = panel.style.borderRadius = panel.style.filter = panel.style.overflow = '';
 }
 
@@ -61,6 +62,9 @@ export default function StackPanels() {
         panel.style.borderRadius = `${RADIUS * p}px`;
         panel.style.overflow = 'clip';
         panel.style.filter = `brightness(${1 - cover.dim * p})${blur ? ` blur(${cover.blur * p}px)` : ''}`;
+        // A stuck panel stays in the viewport, so IntersectionObserver still calls it visible: this
+        // tells live content inside (the hero character) that it is hidden and can stop rendering.
+        panel.toggleAttribute('data-covered', p >= 0.999);
       }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
