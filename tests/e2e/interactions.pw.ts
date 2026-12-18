@@ -21,8 +21,7 @@ test('motion choice persists and skills respond',async({page})=>{
   await motion.click(); await settleFullscreen(page); await expect(page.locator('html')).toHaveAttribute('data-motion','calm');
   await ready(page,'/'); await expect(page.locator('html')).toHaveAttribute('data-motion','calm');
   await motion.click(); await expect(page.locator('html')).toHaveAttribute('data-motion','full');
-  for(const filter of await page.locator('.skill-filters button').all()) {await filter.click();await expect(filter).toHaveAttribute('aria-pressed','true');await expect(page.locator('.skill-pill').first()).toBeVisible();}
-  const skill=page.locator('.skill-pill').first();await skill.click();await expect(skill).toHaveClass(/is-falling/);await expect(skill).not.toHaveClass(/is-falling/,{timeout:8000});
+  const more=page.locator('.skills-more').first();await more.locator('summary').click();await expect(more).toHaveAttribute('open','');await expect(more.locator('p')).toBeVisible();
 });
 
 test('chat opens, validates, mocks success, feedback, reset, Escape and focus',async({page},info)=>{

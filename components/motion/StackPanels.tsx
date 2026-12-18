@@ -1,0 +1,116 @@
+'use client';
+import {useEffect} from 'react';
+import {usePathname} from 'next/navigation';
+import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import {useMotionMode} from '@/lib/motion/governor';
+
+// Sticky stacking: inside a `.stack-group`, each `[data-stack]` panel that is
+// followed by another one sticks, and recedes while the next slides over it.
+// A panel taller than the viewport sticks by its bottom edge, so all of its
+// content scrolls past before anything covers it.
+//
+// Progress is read from the next panel's live position every frame rather than
+// from ScrollTrigger: ScrollTrigger measures start/end once, and a stuck panel's
+// measured position is not its flow position.
+
+const SHRINK = 0.08; // scale lost at full cover
+const RADIUS = 24; // px corner radius at full cover
+const DIM = 0.4; // brightness lost at full cover
+const BLUR = 6; // px blur at full cover (fine pointers only)
+const FROST_BELOW_ALPHA = 0.9; // panels more transparent than this get frosted glass
+
+type Pair = {panel: HTMLElement; next: HTMLElement; visible: number};
+
+// Alpha of a computed background-color, in any of the forms browsers return.
+function alpha(color: string): number {
+  if (color === 'transparent') return 0;
+  const slash = color.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+  if (slash) return Number(slash[1]) / (slash[2] ? 100 : 1);
+  const rgba = color.match(/^rgba\((?:[^,]+,){3}\s*([\d.]+)\)$/);
+  return rgba ? Number(rgba[1]) : 1;
+}
+
+function clear(panel: HTMLElement) {
+  panel.style.transform = panel.style.borderRadius = panel.style.filter = panel.style.overflow = '';
+}
+
+export default function StackPanels() {
+  const {mode} = useMotionMode();
+  const path = usePathname();
+  useEffect(() => {
+    if (mode === 'calm') return;
+    const blur = matchMedia('(hover:hover) and (pointer:fine)').matches;
+    let pairs: Pair[] = [];
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      for (const {panel, next, visible} of pairs) {
+        const p = Math.min(1, Math.max(0, 1 - next.getBoundingClientRect().top / visible));
+        // Cleared at rest: a transform or filter makes the panel a containing
+        // block, which would break fixed or pinned content inside it.
+        if (p <= 0.001) { clear(panel); continue; }
+        panel.style.transform = `scale(${1 - SHRINK * p})`;
+        panel.style.borderRadius = `${RADIUS * p}px`;
+        panel.style.overflow = 'clip';
+        panel.style.filter = `brightness(${1 - DIM * p})${blur ? ` blur(${BLUR * p}px)` : ''}`;
+      }
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+
+    const measure = () => {
+      const vh = innerHeight;
+      for (const pair of pairs) {
+        const h = pair.panel.offsetHeight;
+        pair.visible = Math.min(h, vh);
+        pair.panel.style.setProperty('--stack-top', `${Math.min(0, vh - h)}px`);
+        // Shrink toward the centre of the part that is on screen while stuck.
+        pair.panel.style.transformOrigin = `50% ${h > vh ? h - vh / 2 : h / 2}px`;
+      }
+      schedule();
+    };
+
+    const resize = new ResizeObserver(measure);
+    const reset = () => {
+      resize.disconnect();
+      for (const {panel} of pairs) {
+        clear(panel);
+        panel.classList.remove('is-stacking');
+        panel.style.removeProperty('--stack-top');
+        panel.style.transformOrigin = '';
+      }
+      pairs = [];
+    };
+
+    // Re-run whenever pins change: a GSAP pin (the journey line on desktop)
+    // wraps its section in a pin-spacer, and a pinned section must not stick.
+    const scan = () => {
+      reset();
+      document.querySelectorAll<HTMLElement>('.stack-group > [data-stack]').forEach(panel => {
+        panel.classList.remove('stack-frost');
+        const covers = panel.previousElementSibling?.matches('[data-stack]');
+        if (covers && alpha(getComputedStyle(panel).backgroundColor) < FROST_BELOW_ALPHA) panel.classList.add('stack-frost');
+        const next = panel.nextElementSibling;
+        if (!(next instanceof HTMLElement) || !next.matches('[data-stack]')) return;
+        panel.classList.add('is-stacking');
+        pairs.push({panel, next, visible: innerHeight});
+        resize.observe(panel);
+      });
+      measure();
+    };
+
+    scan();
+    ScrollTrigger.addEventListener('refresh', scan);
+    addEventListener('scroll', schedule, {passive: true});
+    addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      ScrollTrigger.removeEventListener('refresh', scan);
+      removeEventListener('scroll', schedule);
+      removeEventListener('resize', measure);
+      reset();
+      document.querySelectorAll('.stack-frost').forEach(el => el.classList.remove('stack-frost'));
+    };
+  }, [mode, path]);
+  return null;
+}

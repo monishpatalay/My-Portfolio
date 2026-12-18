@@ -6,7 +6,6 @@ import "@/styles/motion.css";
 import "@/styles/timeline.css";
 import "./globals.css";
 import "@/styles/media-cursor.css";
-import "@/styles/preloader.css";
 import SiteShell from "@/components/ui/SiteShell";
 import { headers } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
@@ -28,9 +27,9 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.monishpatalay.dev"),
-  title: {default: "Monish Patalay — AI Engineer & Full-Stack Developer", template: "%s — Monish Patalay"},
+  title: {default: "Monish Patalay — Software Engineer, Full-Stack & Applied AI", template: "%s — Monish Patalay"},
   description:
-    "Portfolio of Monish Patalay, M.S. Computer Science at Cal State LA, building intelligent systems and production-grade software end to end.",
+    "Monish Patalay builds real-time recommendation systems, AI-powered applications and developer tools. M.S. Computer Science, Cal State LA.",
   openGraph: {...baseOpenGraph, type: "website", url: "/"},
 };
 
@@ -46,15 +45,6 @@ const MOTION_PREPAINT_SCRIPT = `
     var mode = m ? m[1] : localStorage.getItem('motion-mode');
     if (mode === 'full' || mode === 'calm') {
       document.documentElement.dataset.motion = mode;
-    }
-    try {
-      if (sessionStorage.getItem('intro-seen')) document.documentElement.dataset.intro = 'seen';
-      else sessionStorage.setItem('intro-seen', '1');
-    } catch (e) {}
-    var t = document.cookie.match(/(?:^|; )theme=(dark|light)/);
-    var theme = t ? t[1] : localStorage.getItem('theme');
-    if (theme === 'dark' || theme === 'light') {
-      document.documentElement.dataset.theme = theme;
     }
   } catch (e) {}
 })();

@@ -8,6 +8,7 @@ import {MotionConfig} from 'motion/react';
 import {startMotionLoop,stopMotionLoop,getLenis} from '@/lib/motion/loop';
 import {MotionModeContext,useMotionModeState} from '@/lib/motion/governor';
 import {dur} from '@/lib/motion/tokens';
+import StackPanels from './StackPanels';
 const Particles=dynamic(()=>import('@/components/particles/ParticleCanvas'),{ssr:false});
 export default function MotionRoot({children}:PropsWithChildren){const state=useMotionModeState();const path=usePathname();const progress=useRef<HTMLDivElement>(null);const lastPath=useRef<string|null>(null);
  useEffect(()=>{const media=matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)');const start=()=>{startMotionLoop(state.mode);ScrollTrigger.refresh();};start();media.addEventListener('change',start);return()=>{media.removeEventListener('change',start);stopMotionLoop();};},[state.mode]);
@@ -30,11 +31,16 @@ export default function MotionRoot({children}:PropsWithChildren){const state=use
   requestAnimationFrame(()=>{toTop();requestAnimationFrame(toTop);});
  }
  lastPath.current=path;
+ // Per-page accent colour: tokens.css keys off data-page; a case study passes
+ // its project's colour through data-accent on its <main>.
+ const root=document.documentElement;const accent=document.querySelector<HTMLElement>('main[data-accent]')?.dataset.accent;
+ root.dataset.page=path==='/'?'home':path==='/work'?'work':path.startsWith('/work/')?'case':path.startsWith('/playground')?'playground':'other';
+ if(accent&&/^#[0-9a-f]{3,8}$/i.test(accent))root.style.setProperty('--page-accent',accent);else root.style.removeProperty('--page-accent');
  const frame=requestAnimationFrame(()=>{document.fonts.ready.then(()=>ScrollTrigger.refresh());});
  // Fonts are not the only thing that resizes the page: the rail's pin length is
  // derived from its track width, and covers stream in from the CMS after first
  // paint. Refresh once everything has loaded so the pin cannot be short.
  const onLoad=()=>ScrollTrigger.refresh();if(document.readyState==='complete')onLoad();else addEventListener('load',onLoad);const click=(event:MouseEvent)=>{const a=(event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');if(!a||event.metaKey||event.ctrlKey)return;const id=a.getAttribute('href');if(!id||id==='#'||id==='#ask')return;const target=document.getElementById(id.slice(1));if(!target)return;event.preventDefault();const lenis=getLenis();if(lenis)lenis.scrollTo(target,{offset:-90,duration:dur.reveal,onComplete:()=>{target.tabIndex=-1;target.focus({preventScroll:true});}});else target.scrollIntoView();history.replaceState(null,'',id);};document.addEventListener('click',click);return()=>{cancelAnimationFrame(frame);removeEventListener('load',onLoad);document.removeEventListener('click',click);};},[path]);
  useEffect(()=>{const update=()=>{if(progress.current)progress.current.style.transform=`scaleX(${scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)})`;};addEventListener('scroll',update,{passive:true});update();return()=>removeEventListener('scroll',update);},[path]);
- return <MotionModeContext.Provider value={state}><MotionConfig reducedMotion={state.mode==='calm'?'always':'never'}><div className="portfolio-shell"><div className="grain" aria-hidden="true"/><Particles/><div className="reading-progress" ref={progress} aria-hidden="true"/>{children}</div></MotionConfig></MotionModeContext.Provider>;
+ return <MotionModeContext.Provider value={state}><MotionConfig reducedMotion={state.mode==='calm'?'always':'never'}><div className="portfolio-shell"><div className="grain" aria-hidden="true"/><Particles/><StackPanels/><div className="reading-progress" ref={progress} aria-hidden="true"/>{children}</div></MotionConfig></MotionModeContext.Provider>;
 }

@@ -8,9 +8,9 @@
  *   project        → the work rail, /work, and each /work/[slug] case study
  *   experience     → "My career & experience" timeline
  *   education      → "My education & background" timeline
- *   skillCategory  → one filter chip in the skills cloud
+ *   skillCategory  → one row under Technical skills
  *   stat           → the four numbers below the opening statement
- *   about          → the "A builder at heart." statement below the hero
+ *   about          → the About me section on the home page
  */
 
 import {defineType, defineField, defineArrayMember} from 'sanity';
@@ -203,9 +203,9 @@ const skillCategory = defineType({
   name: 'skillCategory',
   title: 'Skill category',
   type: 'document',
-  description: 'Each category becomes one filter chip in the skills cloud.',
+  description: 'Each category is one row under Technical skills. The first five tools are shown; the rest sit behind "and N more". Order tools by how much you lead with them.',
   fields: [
-    defineField({name: 'title', type: 'string', description: 'The chip label, e.g. "AI ENGINEER".', validation: rule => rule.required()}),
+    defineField({name: 'title', type: 'string', description: 'The row label, e.g. "Backend".', validation: rule => rule.required()}),
     defineField({
       name: 'tools',
       type: 'array',
@@ -267,11 +267,10 @@ const about = defineType({
   name: 'about',
   title: 'About statement',
   type: 'document',
-  description: 'The "A builder at heart." section below the hero. Only the first document is used; the assistant reads it too.',
+  description: 'The About me section on the home page. Only the first document is used; the assistant reads it too.',
   fields: [
-    defineField({name: 'heading', type: 'string', initialValue: 'A builder at heart.', validation: rule => rule.required()}),
-    defineField({name: 'statement', title: 'Paragraph', type: 'text', rows: 5, validation: rule => rule.required()}),
-    defineField({name: 'note', title: 'Small note', type: 'string', description: 'Optional line under the paragraph, e.g. "Curious by default. Hands-on by choice."'}),
+    defineField({name: 'heading', type: 'string', initialValue: 'About me', validation: rule => rule.required()}),
+    defineField({name: 'statement', title: 'Text', type: 'text', rows: 10, description: 'Separate paragraphs with a blank line.', validation: rule => rule.required()}),
   ],
   preview: {select: {title: 'heading', subtitle: 'statement'}},
 });

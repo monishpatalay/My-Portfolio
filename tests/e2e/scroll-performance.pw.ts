@@ -21,7 +21,6 @@ for(const method of ['slow','fast','keyboard'])test(`scroll round trip: ${method
     await page.screenshot({path:info.outputPath(`${method}-${direction}-${fraction*100}.png`)});
     expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${method} ${direction} ${fraction}: overflow`).toBeTruthy();
     await expect.soft(page.locator('.site-header')).toBeInViewport();
-    if(fraction>0&&fraction<1)expect.soft(await page.locator('.chapter-nav a[aria-current="true"]').count()).toBeGreaterThan(0);
   }
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight*.5));await page.reload();await expect(page.getByRole('dialog',{name:'Loading',exact:true})).toBeHidden({timeout:15000});
   await expect(page.locator('main')).toBeVisible();

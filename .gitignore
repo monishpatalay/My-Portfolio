@@ -57,3 +57,6 @@ tests/e2e/tests/
 # Sanity CLI build output
 dist/
 .sanity/
+
+# 3D character sources (FBX/Blender, ~160MB); the site ships public/models/character.glb built from them
+/3d char/

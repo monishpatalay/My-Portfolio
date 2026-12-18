@@ -15,7 +15,7 @@ import type {MetadataRoute} from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Monish Patalay — AI Engineer & Full-Stack Developer',
+    name: 'Monish Patalay — Software Engineer, Full-Stack & Applied AI',
     short_name: 'Monish Patalay',
     description:
       'Portfolio of Monish Patalay, M.S. Computer Science at Cal State LA, building intelligent systems and production-grade software end to end.',
