@@ -69,6 +69,7 @@
   }
 
   [data-preview-host][data-preview-hovered]:not([data-cursor-hidden]) .project-preview-sound,
+  [data-preview-host]:hover .project-preview-sound[data-blocked],
   .project-preview-sound:focus-visible {
     opacity: 1;
     pointer-events: auto;

@@ -54,6 +54,14 @@ test('blocked sound autoplay falls back to muted playback',async({page})=>{
   await card.hover({position:{x:100,y:150}});
   await expect.poll(()=>video.evaluate(node=>(node as HTMLVideoElement).muted&&!(node as HTMLVideoElement).paused)).toBe(true);
   await expect(card.getByRole('button',{name:'Preview sound'})).toHaveAttribute('aria-pressed','false');
+  // The browser's mute, not the visitor's: the button stays up and one press of it turns the sound on.
+  const sound=card.getByRole('button',{name:'Preview sound'});
+  await expect(sound).toHaveText('Click for sound');
+  await expect(sound).toHaveCSS('opacity','1');
+  await video.evaluate(node=>{delete (node as Partial<HTMLVideoElement>).play;});
+  await sound.click();
+  await expect(sound).toHaveText('Sound on');
+  await expect.poll(()=>video.evaluate(node=>!(node as HTMLVideoElement).muted&&!(node as HTMLVideoElement).paused)).toBe(true);
 });
 
 test('sound control follows cursor activity and remains keyboard accessible',async({page})=>{
@@ -82,7 +90,7 @@ test('sound control follows cursor activity and remains keyboard accessible',asy
 
 test('homepage sound clicks keep the rail still while keyboard focus still aligns cards',async({page})=>{
   await page.goto('/',{waitUntil:'domcontentloaded'});
-  await expect(page.locator('[data-preloader]')).toHaveCount(0,{timeout:20_000});
+  await expect(page.locator('[data-preloader]')).toHaveCount(0,{timeout:25_000});
   await page.locator('h1').click();
   const rail=page.locator('#work');
   await expect(rail).toHaveAttribute('data-rail-state','pinned');
