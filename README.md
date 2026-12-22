@@ -60,7 +60,7 @@ Check after SEO-related changes: `curl` a page and read the `<head>`; run [Rich 
 
 ## Motion and performance notes
 
-- **Intro loader** (`components/ui/Preloader.tsx`): about 5.5 s, only when a visit *starts* on the home page, once per browser tab. A pre-paint script in `app/layout.tsx` marks returning tabs so reloads never flash it; deep links from search open straight onto content.
+- **Intro loader** (`components/ui/Preloader.tsx`): about 12 s, only when a visit *starts* on the home page, once per browser tab. A pre-paint script in `app/layout.tsx` marks returning tabs so reloads never flash it; deep links from search open straight onto content.
 - **Particles** (`components/particles/ParticleCanvas.tsx`): GPU simulation with cursor repulsion. Tune `REPEL_RADIUS`, `REPEL_RATE` and `MORPH_RATE` at the top of the file.
 - **Cursor**: custom cursor and a soft spotlight (`components/ui/CursorGlow.tsx`, styled in `styles/media-cursor.css`) on mouse/trackpad devices. The cursor hides while it rests on a playing project preview.
 - **Security headers**: a nonce-based CSP is built per request in `proxy.ts`. New third-party hosts (fonts, media, APIs) must be added there or they are silently blocked.

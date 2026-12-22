@@ -10,8 +10,10 @@ import styles from './Preloader.module.css';
 const LOGO = '/loader-logo.svg';
 const TAGLINE = 'Monish Patalay';
 // Seconds.
-const LOAD = 2, HOLD = 1.35, ZOOM = 0.9, FADE = 0.35;
-const HOLD_END = LOAD + 0.8 + HOLD, ZOOM_START = HOLD_END + 0.15, FADE_START = ZOOM_START + ZOOM;
+const LOAD = 9.1, LOGO_IN = 0.25, HOLD = 1.27, ZOOM = 0.88, FADE = 0.25;
+const LOGO_START = LOAD + 0.25, HOLD_END = LOGO_START + LOGO_IN + HOLD, ZOOM_START = HOLD_END + 0.1, FADE_START = ZOOM_START + ZOOM;
+// The count, as [seconds, value]: quick to 49, a short stall, slower to 96, then a crawl to 100.
+const COUNT = [[0, 0], [1.4, 49], [2.1, 49], [6.1, 96], [LOAD, 100]];
 const LOGO_TIMEOUT_MS = 4000; // start without the logo rather than wait on it forever
 
 type Ease = (t: number) => number;
@@ -19,6 +21,13 @@ const quadOut: Ease = t => 1 - (1 - t) ** 2;
 const cubicOut: Ease = t => 1 - (1 - t) ** 3;
 const inOut = (power: number): Ease => t => t < 0.5 ? 2 ** (power - 1) * t ** power : 1 - (-2 * t + 2) ** power / 2;
 const quadInOut = inOut(2), quartInOut = inOut(4), quintInOut = inOut(5);
+
+function countAt(t: number) {
+  const next = COUNT.findIndex(([time]) => time > t);
+  if (next < 1) return next ? 100 : 0;
+  const [t0, v0] = COUNT[next - 1], [t1, v1] = COUNT[next];
+  return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+}
 
 const FALLBACK = {x: 0.25, y: 0.75, r: 0, aspect: 1};
 
@@ -120,7 +129,7 @@ export default function Preloader() {
     };
     const frame = (t: number) => {
       const phase = (start: number, length: number, ease: Ease) => ease(Math.max(0, Math.min(1, (t - start) / length)));
-      const progress = Math.min(100, (100 * t) / LOAD);
+      const progress = countAt(t);
       inner.style.transform = `scaleX(${progress / 100})`;
       bar.style.opacity = String(1 - phase(LOAD, 0.25, quadOut));
       const value = String(Math.round(progress)).padStart(3, '0');
@@ -130,8 +139,8 @@ export default function Preloader() {
         digit.style.transform = `translateY(${-120 * exit}px)`;
         digit.style.opacity = String(1 - exit);
       });
-      img.style.opacity = String(phase(LOAD + 0.45, 0.35, cubicOut));
-      label.style.opacity = String(phase(LOAD + 0.45, 0.25, quadOut) * (1 - phase(HOLD_END, 0.15, quadOut)));
+      img.style.opacity = String(phase(LOGO_START, LOGO_IN, cubicOut));
+      label.style.opacity = String(phase(LOGO_START, LOGO_IN, quadOut) * (1 - phase(HOLD_END, 0.1, quadOut)));
       transform(phase(ZOOM_START, ZOOM, quartInOut));
       screen.style.opacity = String(1 - phase(FADE_START, FADE, quadInOut));
     };

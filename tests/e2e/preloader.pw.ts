@@ -6,7 +6,7 @@ test('the loader plays when a visit starts on the homepage, then hands over a pa
   await expect(loader).toBeVisible();
   await page.mouse.move(700,500);await page.mouse.wheel(0,800);await page.waitForTimeout(500);
   expect(await page.evaluate(()=>scrollY)).toBe(0);
-  await expect(loader.getByText('Monish Patalay')).toHaveCSS('opacity','1',{timeout:8000});
+  await expect(loader.getByText('Monish Patalay')).toHaveCSS('opacity','1',{timeout:14_000});
   await expect(loader).toHaveCount(0,{timeout:8000});
   await expect(page.getByText('Hi! 😊')).toBeVisible();
   await expect.poll(async()=>{await page.mouse.wheel(0,300);return page.evaluate(()=>scrollY);}).toBeGreaterThan(300);

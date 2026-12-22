@@ -82,7 +82,7 @@ test('sound control follows cursor activity and remains keyboard accessible',asy
 
 test('homepage sound clicks keep the rail still while keyboard focus still aligns cards',async({page})=>{
   await page.goto('/',{waitUntil:'domcontentloaded'});
-  await expect(page.locator('[data-preloader]')).toHaveCount(0,{timeout:15_000});
+  await expect(page.locator('[data-preloader]')).toHaveCount(0,{timeout:20_000});
   await page.locator('h1').click();
   const rail=page.locator('#work');
   await expect(rail).toHaveAttribute('data-rail-state','pinned');

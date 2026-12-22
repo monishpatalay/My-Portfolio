@@ -1,4 +1,4 @@
-.screen{--width:min(90vw,clamp(220px,62vw,300px));--height:clamp(32px,5vw,50px);--edge:clamp(20px,4vw,50px);--font:clamp(52px,9vw,100px);--line:clamp(58px,9.4vw,108px);--size:clamp(64px,10vw,80px);position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:#000;color:#fff;animation:failsafe 0s 15s forwards}
+.screen{--width:min(90vw,clamp(220px,62vw,300px));--height:clamp(32px,5vw,50px);--edge:clamp(20px,4vw,50px);--font:clamp(52px,9vw,100px);--line:clamp(58px,9.4vw,108px);--size:clamp(64px,10vw,80px);position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:#000;color:#fff;animation:failsafe 0s 30s forwards}
 /* If the script never runs, the page must still appear. */
 @keyframes failsafe{to{visibility:hidden}}
 :global(html[data-intro=seen]) .screen{display:none}
