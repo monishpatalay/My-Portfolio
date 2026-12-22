@@ -43,6 +43,11 @@ const MOTION_PREPAINT_SCRIPT = `
     document.cookie = 'motion-mode=; path=/; max-age=0; samesite=lax';
     localStorage.removeItem('motion-mode');
   } catch (e) {}
+  // Hide the loader before first paint in a tab that has already entered the site.
+  try {
+    if (sessionStorage.getItem('intro-seen')) document.documentElement.dataset.intro = 'seen';
+    else sessionStorage.setItem('intro-seen', '1');
+  } catch (e) {}
 })();
 `;
 
@@ -52,6 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html suppressHydrationWarning lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_PREPAINT_SCRIPT }} />
+        <noscript><style>{"[data-preloader]{display:none}"}</style></noscript>
       </head>
       <body>
         <SiteShell>{children}</SiteShell>

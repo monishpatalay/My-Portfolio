@@ -1,0 +1,192 @@
+'use client';
+// First-visit loader: the bar fills, the mp logo fades in, then the page zooms through the "m".
+// Ported from a Framer component; Framer's editor controls became the constants below.
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {animate} from 'motion/react';
+import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import {getLenis} from '@/lib/motion/loop';
+import styles from './Preloader.module.css';
+
+const LOGO = '/loader-logo.svg';
+const TAGLINE = 'Monish Patalay';
+// Seconds.
+const LOAD = 2, HOLD = 1.35, ZOOM = 0.9, FADE = 0.35;
+const HOLD_END = LOAD + 0.8 + HOLD, ZOOM_START = HOLD_END + 0.15, FADE_START = ZOOM_START + ZOOM;
+const LOGO_TIMEOUT_MS = 4000; // start without the logo rather than wait on it forever
+
+type Ease = (t: number) => number;
+const quadOut: Ease = t => 1 - (1 - t) ** 2;
+const cubicOut: Ease = t => 1 - (1 - t) ** 3;
+const inOut = (power: number): Ease => t => t < 0.5 ? 2 ** (power - 1) * t ** power : 1 - (-2 * t + 2) ** power / 2;
+const quadInOut = inOut(2), quartInOut = inOut(4), quintInOut = inOut(5);
+
+const FALLBACK = {x: 0.25, y: 0.75, r: 0, aspect: 1};
+
+// The middle of the widest solid part of the logo's lower-left quarter, as fractions of its size: the
+// point the zoom goes through, so the screen fills with one colour. r is its radius over the longer side.
+function focusOf(img: HTMLImageElement) {
+  try {
+    const aspect = img.naturalWidth / img.naturalHeight;
+    if (!Number.isFinite(aspect) || !aspect) return FALLBACK;
+    const canvas = document.createElement('canvas');
+    const w = (canvas.width = Math.max(1, Math.round(256 * Math.min(1, aspect))));
+    const h = (canvas.height = Math.max(1, Math.round(256 * Math.min(1, 1 / aspect))));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return FALLBACK;
+    ctx.drawImage(img, 0, 0, w, h);
+    const pixels = ctx.getImageData(0, 0, w, h).data;
+    // Horizontal distance to the nearest non-solid pixel in each row.
+    const dist = new Uint16Array(w * h);
+    for (let y = 0; y < h; y++) {
+      let d = 0;
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        dist[i] = d = pixels[4 * i + 3] >= 250 ? d + 1 : 0;
+      }
+      d = 0;
+      for (let x = w - 1; x >= 0; x--) {
+        const i = y * w + x;
+        d = dist[i] ? d + 1 : 0;
+        dist[i] = Math.min(dist[i], d);
+      }
+    }
+    let best = 0, bx = 0, by = 0;
+    for (let y = Math.ceil(h / 2); y < h; y++) {
+      for (let x = 0; x < Math.floor(w / 2); x++) {
+        let sq = Math.min(dist[y * w + x], h - y, y + 1) ** 2;
+        for (let k = 1; k * k < sq && sq > best; k++) {
+          if (y >= k) sq = Math.min(sq, k * k + dist[(y - k) * w + x] ** 2);
+          if (y + k < h) sq = Math.min(sq, k * k + dist[(y + k) * w + x] ** 2);
+        }
+        if (sq > best) { best = sq; bx = x; by = y; }
+      }
+    }
+    if (!best) return FALLBACK;
+    return {x: (bx + 0.5) / w, y: (by + 0.5) / h, r: (Math.sqrt(best) - 0.5) / 256, aspect};
+  } catch {
+    return FALLBACK;
+  }
+}
+
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+// Tells the hero character, which holds its greeting until it can be seen (HeroCharacter).
+function announceDone() {
+  document.documentElement.dataset.intro = 'seen';
+  dispatchEvent(new Event('intro-done'));
+}
+
+export default function Preloader() {
+  const root = useRef<HTMLDivElement>(null), image = useRef<HTMLImageElement>(null), caption = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null), fill = useRef<HTMLDivElement>(null), counter = useRef<HTMLDivElement>(null);
+  const [done, setDone] = useState(false);
+
+  useIsomorphicLayoutEffect(() => {
+    if (done) return;
+    const screen = root.current!, img = image.current!, label = caption.current!, bar = track.current!, inner = fill.current!;
+    const digits = Array.from(counter.current!.querySelectorAll('span'));
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    // "seen" is set before first paint by the script in app/layout.tsx.
+    if (media.matches || document.documentElement.dataset.intro === 'seen') {
+      announceDone();
+      setDone(true);
+      return;
+    }
+    const locked = [document.documentElement, document.body];
+    locked.forEach(el => el.style.setProperty('overflow', 'hidden', 'important'));
+
+    let stopped = false, started = false;
+    let playback: {stop: () => void} | undefined;
+    let focus = FALLBACK, zoom = 0, w = 0, h = 0, fx = 0, fy = 0, finalScale = 100;
+
+    // Scale and turn the logo about its focus while that point travels to the centre.
+    const transform = (e: number) => {
+      zoom = e;
+      const s = 1 + (finalScale - 1) * e, th = (Math.PI / 4) * e;
+      const a = s * Math.cos(th), b = s * Math.sin(th);
+      const tx = e * (w / 2 - fx) + fx - a * fx + b * fy, ty = e * (h / 2 - fy) + fy - b * fx - a * fy;
+      img.style.transform = `matrix(${[a, b, -b, a, tx, ty].join(',')})`;
+    };
+    const measure = () => {
+      const rect = img.parentElement!.getBoundingClientRect();
+      w = rect.width;
+      h = rect.height;
+      const rw = Math.min(w, h * focus.aspect), rh = rw / focus.aspect;
+      fx = (w - rw) / 2 + focus.x * rw;
+      fy = (h - rh) / 2 + focus.y * rh;
+      const radius = focus.r * Math.max(rw, rh);
+      finalScale = radius ? Math.max(100, (Math.hypot(innerWidth, innerHeight) / 2 / radius) * 1.15) : 100;
+      transform(zoom);
+    };
+    const frame = (t: number) => {
+      const phase = (start: number, length: number, ease: Ease) => ease(Math.max(0, Math.min(1, (t - start) / length)));
+      const progress = Math.min(100, (100 * t) / LOAD);
+      inner.style.transform = `scaleX(${progress / 100})`;
+      bar.style.opacity = String(1 - phase(LOAD, 0.25, quadOut));
+      const value = String(Math.round(progress)).padStart(3, '0');
+      digits.forEach((digit, i) => {
+        if (digit.textContent !== value[i]) digit.textContent = value[i];
+        const exit = phase(LOAD + 0.05 * i, 0.45, quintInOut);
+        digit.style.transform = `translateY(${-120 * exit}px)`;
+        digit.style.opacity = String(1 - exit);
+      });
+      img.style.opacity = String(phase(LOAD + 0.45, 0.35, cubicOut));
+      label.style.opacity = String(phase(LOAD + 0.45, 0.25, quadOut) * (1 - phase(HOLD_END, 0.15, quadOut)));
+      transform(phase(ZOOM_START, ZOOM, quartInOut));
+      screen.style.opacity = String(1 - phase(FADE_START, FADE, quadInOut));
+    };
+
+    const cleanup = () => {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      playback?.stop();
+      removeEventListener('resize', measure);
+      media.removeEventListener('change', reduce);
+      img.removeEventListener('load', loaded);
+      locked.forEach(el => el.style.removeProperty('overflow'));
+    };
+    const finish = () => {
+      if (stopped) return;
+      cleanup();
+      setDone(true);
+      announceDone();
+      // Both measured the page while it was locked; measure again now that it can scroll.
+      requestAnimationFrame(() => { getLenis()?.resize(); ScrollTrigger.refresh(); });
+    };
+    const reduce = () => { if (media.matches) finish(); };
+    const start = () => {
+      if (started || stopped) return;
+      started = true;
+      clearTimeout(timer);
+      measure();
+      const total = FADE_START + FADE;
+      playback = animate(0, total, {type: 'tween', duration: total, ease: 'linear', onUpdate: frame, onComplete: finish});
+    };
+    const loaded = () => {
+      if (stopped) return;
+      focus = focusOf(img);
+      if (started) measure(); else start();
+    };
+
+    const timer = window.setTimeout(start, LOGO_TIMEOUT_MS);
+    addEventListener('resize', measure);
+    media.addEventListener('change', reduce);
+    img.addEventListener('load', loaded);
+    if (img.complete && img.naturalWidth) loaded();
+    return cleanup;
+  }, [done]);
+
+  if (done) return null;
+  // data-lenis-prevent: Lenis would otherwise scroll the page behind the loader.
+  return <div ref={root} className={styles.screen} data-preloader data-lenis-prevent aria-hidden="true">
+    <div ref={track} className={styles.track}><div ref={fill} className={styles.fill}/></div>
+    <div ref={counter} className={styles.counter}>{[0, 1, 2].map(i => <div key={i}><span>0</span></div>)}</div>
+    <div className={styles.logo}>
+      {/* A plain img: its pixels are read to find the zoom point. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img ref={image} src={LOGO} alt="" width={80} height={80}/>
+      <div ref={caption} className={styles.caption}>{TAGLINE}</div>
+    </div>
+  </div>;
+}

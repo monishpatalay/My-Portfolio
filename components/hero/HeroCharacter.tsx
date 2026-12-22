@@ -31,7 +31,7 @@ export default function HeroCharacter(){
   return()=>clearTimeout(id);
  },[clip,ready,still,setClip]);
  const later=(timers:number[],ms:number,run:()=>void)=>timers.push(window.setTimeout(run,ms));
- const onLoad=useCallback((names:string[])=>{
+ const greet=useCallback((names:string[])=>{
   if(seq.current)return;// once per page view (effects run twice in dev)
   const wave=names.includes('wave');
   setReady(true);setLine('hi');setGreeting(true);setClip(wave?{name:'wave',times:1}:IDLE);
@@ -40,6 +40,11 @@ export default function HeroCharacter(){
   later(lineTimers.current,GREET_MS,()=>setLine('scroll'));
   later(lineTimers.current,GREET_MS+TALK_MS+HOLD_MS,()=>setLine(null));
  },[setClip]);
+ // Nobody would see the greeting behind the loader, so it waits for that to finish (Preloader).
+ const onLoad=useCallback((names:string[])=>{
+  if(document.querySelector('[data-preloader]')&&document.documentElement.dataset.intro!=='seen')addEventListener('intro-done',()=>greet(names),{once:true});
+  else greet(names);
+ },[greet]);
  // After stepping back from the cursor it walks home to its spot; anything else settles into idle.
  const onFinished=useCallback((id:number)=>{if(id===seq.current)setClip(current.current==='back'?{name:'walk',times:Infinity,path:'home'}:IDLE);},[setClip]);
  const interrupt=()=>{clipTimers.current.splice(0).forEach(clearTimeout);setGreeting(false);};

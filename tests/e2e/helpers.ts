@@ -36,7 +36,7 @@ export const test = base.extend<{diagnostics: void}>({
 export async function ready(page: Page, path = '/') {
   await page.goto(path, {waitUntil:'domcontentloaded'});
   if (!new URL(page.url()).pathname.startsWith('/studio')) {
-    await expect(page.getByRole('dialog', {name:'Loading', exact:true})).toBeHidden({timeout:15_000});
+    await expect(page.locator('[data-preloader]')).toHaveCount(0,{timeout:15_000});
     await expect(page.locator('main')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
   }

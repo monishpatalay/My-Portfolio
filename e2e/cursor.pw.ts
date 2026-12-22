@@ -1,6 +1,10 @@
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type BrowserContext, type Page} from '@playwright/test';
 
 const arrow = /url\(.*\/cursor\.svg.*\) 5 4, (auto|pointer)/;
+
+// The homepage loader covers the page for its first few seconds; these tests are about what is under it.
+const skipLoader = (target: Page | BrowserContext) => target.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
+test.beforeEach(({page}) => skipLoader(page));
 
 async function openPortfolio(page: Page, path = '/') {
   await page.goto(path);
@@ -161,6 +165,7 @@ test('cursor loads and remains available with JavaScript disabled', async ({brow
 for (const deviceScaleFactor of [1, 2]) {
   test(`click targets remain usable at ${deviceScaleFactor}x display scale`, async ({browser}) => {
     const context = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor});
+    await skipLoader(context);
     const page = await context.newPage();
     try {
       await openPortfolio(page, 'http://127.0.0.1:3000/');
