@@ -10,10 +10,14 @@ import styles from './Preloader.module.css';
 const LOGO = '/loader-logo.svg';
 const TAGLINE = 'Monish Patalay';
 // Seconds.
-const LOAD = 9.1, LOGO_IN = 0.25, HOLD = 1.27, ZOOM = 0.88, FADE = 0.25;
+const LOAD = 7.9, LOGO_IN = 0.25, HOLD = 1.27, ZOOM = 0.88, FADE = 0.25;
 const LOGO_START = LOAD + 0.25, HOLD_END = LOGO_START + LOGO_IN + HOLD, ZOOM_START = HOLD_END + 0.1, FADE_START = ZOOM_START + ZOOM;
-// The count, as [seconds, value]: quick to 49, a short stall, slower to 96, then a crawl to 100.
-const COUNT = [[0, 0], [1.4, 49], [2.1, 49], [6.1, 96], [LOAD, 100]];
+// The count, as [seconds, value]: quick to 49, a short stall, slower to 96, a crawl to 99,
+// then a second on 100 (the counter rounds, so it shows 100 from 99.5).
+const COUNT = [[0, 0], [1.4, 49], [1.9, 49], [4.9, 96], [6.9, 99.5], [LOAD, 100]];
+// Browsers keep previews silent until the visitor has clicked, tapped or pressed a key, so once the count
+// is at 100 the loader asks for that. It carries on by itself if nothing comes.
+const ASK_AT = 6.9, ASK_MS = 4000;
 const LOGO_TIMEOUT_MS = 4000; // start without the logo rather than wait on it forever
 
 type Ease = (t: number) => number;
@@ -87,7 +91,7 @@ function announceDone() {
 
 export default function Preloader() {
   const root = useRef<HTMLDivElement>(null), image = useRef<HTMLImageElement>(null), caption = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null), fill = useRef<HTMLDivElement>(null), counter = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null), fill = useRef<HTMLDivElement>(null), counter = useRef<HTMLDivElement>(null), prompt = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
 
   useIsomorphicLayoutEffect(() => {
@@ -105,7 +109,9 @@ export default function Preloader() {
     locked.forEach(el => el.style.setProperty('overflow', 'hidden', 'important'));
 
     let stopped = false, started = false;
-    let playback: {stop: () => void} | undefined;
+    let playback: ReturnType<typeof animate> | undefined;
+    // 'asking' from 100 until the visitor responds or the wait runs out.
+    let gate: 'counting' | 'asking' | 'open' = 'counting', wait = 0;
     let focus = FALLBACK, zoom = 0, w = 0, h = 0, fx = 0, fy = 0, finalScale = 100;
 
     // Scale and turn the logo about its focus while that point travels to the centre.
@@ -145,11 +151,44 @@ export default function Preloader() {
       screen.style.opacity = String(1 - phase(FADE_START, FADE, quadInOut));
     };
 
+    const enter = () => {
+      if (gate !== 'asking' || !playback) return;
+      gate = 'open';
+      clearTimeout(wait);
+      prompt.current?.removeAttribute('data-show');
+      if (playback.time < LOAD) playback.time = LOAD;
+      playback.play();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (gate !== 'asking' || event.key === 'Escape' || event.key === 'Tab' || event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault(); // nothing behind the loader should react to it
+      enter();
+    };
+    const update = (t: number) => {
+      if (gate === 'counting' && t >= ASK_AT) {
+        // Already clicked while it counted: sound is allowed, so there is nothing to ask for.
+        gate = navigator.userActivation?.hasBeenActive ? 'open' : 'asking';
+        if (gate === 'asking') {
+          prompt.current?.setAttribute('data-show', '');
+          wait = window.setTimeout(enter, ASK_MS);
+        }
+      }
+      if (gate === 'asking' && t >= LOAD) {
+        playback?.pause();
+        frame(LOAD);
+        return;
+      }
+      frame(t);
+    };
+
     const cleanup = () => {
       if (stopped) return;
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(wait);
       playback?.stop();
+      removeEventListener('click', enter);
+      removeEventListener('keydown', onKey, true);
       removeEventListener('resize', measure);
       media.removeEventListener('change', reduce);
       img.removeEventListener('load', loaded);
@@ -170,7 +209,7 @@ export default function Preloader() {
       clearTimeout(timer);
       measure();
       const total = FADE_START + FADE;
-      playback = animate(0, total, {type: 'tween', duration: total, ease: 'linear', onUpdate: frame, onComplete: finish});
+      playback = animate(0, total, {type: 'tween', duration: total, ease: 'linear', onUpdate: update, onComplete: finish});
     };
     const loaded = () => {
       if (stopped) return;
@@ -179,6 +218,8 @@ export default function Preloader() {
     };
 
     const timer = window.setTimeout(start, LOGO_TIMEOUT_MS);
+    addEventListener('click', enter);
+    addEventListener('keydown', onKey, true);
     addEventListener('resize', measure);
     media.addEventListener('change', reduce);
     img.addEventListener('load', loaded);
@@ -190,6 +231,7 @@ export default function Preloader() {
   // data-lenis-prevent: Lenis would otherwise scroll the page behind the loader.
   return <div ref={root} className={styles.screen} data-preloader data-lenis-prevent aria-hidden="true">
     <div ref={track} className={styles.track}><div ref={fill} className={styles.fill}/></div>
+    <div ref={prompt} className={styles.prompt}><span className={styles.click}>Click to enter</span><span className={styles.tap}>Tap to enter</span></div>
     <div ref={counter} className={styles.counter}>{[0, 1, 2].map(i => <div key={i}><span>0</span></div>)}</div>
     <div className={styles.logo}>
       {/* A plain img: its pixels are read to find the zoom point. */}
