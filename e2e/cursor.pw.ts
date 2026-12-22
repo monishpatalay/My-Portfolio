@@ -201,3 +201,23 @@ test('touchscreen does not create a synthetic cursor', async ({browser}) => {
     await context.close();
   }
 });
+
+test('the arrow stays the same over the 3D character and while dragging the projects', async ({page}) => {
+  await page.goto('/');
+  const character = page.getByRole('button', {name: 'Make the character block and punch'});
+  await expect(character).toHaveCSS('cursor', arrow);
+  await expect(character.locator('canvas')).toHaveCSS('cursor', arrow);
+  const rail = page.locator('#work');
+  await expect(rail).toHaveAttribute('data-rail-state', 'pinned');
+  await rail.evaluate(node => window.scrollTo({top: node.getBoundingClientRect().top + scrollY + 200, behavior: 'instant'}));
+  await page.waitForTimeout(300);
+  const viewport = page.locator('.rail-viewport');
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.move(900, 180);
+  await page.mouse.down();
+  await page.mouse.move(700, 180, {steps: 8});
+  await expect(viewport).toHaveCSS('cursor', arrow);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 50);
+  await expect(viewport).toHaveCSS('cursor', arrow);
+});

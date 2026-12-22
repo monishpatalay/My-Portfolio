@@ -1,7 +1,6 @@
 /* Right of the hero copy on wide screens; under the buttons, smaller, on phones and tablets. */
 .character{position:absolute;z-index:1;top:110px;bottom:40px;right:var(--gutter);width:min(500px,calc(100% - 560px - var(--gutter) * 3))}
 .stage{position:absolute;inset:0;opacity:0;transition:opacity var(--dur-slow) var(--ease-out);border-radius:var(--radius-card)}
-.stage[role=button]{cursor:pointer}
 .stage:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
 .character[data-ready] .stage{opacity:1}
 .bubble{position:absolute;top:2%;left:56%;max-width:min(250px,60%);padding:10px 14px;border:1px solid var(--hairline-strong);border-radius:16px 16px 16px 4px;background:var(--glass);backdrop-filter:blur(12px);box-shadow:var(--shadow-panel);color:var(--text);font-size:14px;line-height:1.35;pointer-events:none;animation:pop var(--dur-base) var(--ease-out) both}

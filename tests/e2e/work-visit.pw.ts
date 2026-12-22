@@ -1,0 +1,34 @@
+import {test,expect,type Page} from '@playwright/test';
+import {ready} from './helpers';
+
+async function wheelToEnd(page: Page) {
+  await page.mouse.move(720,500);
+  await expect.poll(async()=>{
+    await page.mouse.wheel(0,400);
+    return page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY);
+  },{timeout:30_000,intervals:[60]}).toBeLessThan(3);
+}
+
+// The page height is measured while the next route is still rendering; a stale one froze the wheel.
+test('the wheel reaches the end of each page after clicking through from the homepage',async({page})=>{
+  await ready(page,'/');
+  await page.locator('.nav-links a').filter({hasText:'Work'}).click();
+  await expect(page).toHaveURL(/\/work$/);
+  await expect(page.locator('.work-item').first()).toBeVisible();
+  await wheelToEnd(page);
+  await page.locator('.project-title a').last().click();
+  await expect(page).toHaveURL(/\/work\/.+/);
+  await expect(page.locator('.case-hero')).toBeAttached();
+  await wheelToEnd(page);
+});
+
+for(const slug of ['lecture-copilot','airbnc'])test(`case study preview plays on hover: ${slug}`,async({page})=>{
+  await ready(page,`/work/${slug}`);
+  const hero=page.locator('.case-hero'),video=hero.locator('.project-preview-video');
+  await hero.scrollIntoViewIfNeeded();
+  await expect.poll(()=>video.evaluate(node=>(node as HTMLVideoElement).readyState??0)).toBeGreaterThanOrEqual(3);
+  await hero.hover({position:{x:200,y:200}});
+  await expect.poll(()=>video.evaluate(node=>!(node as HTMLVideoElement).paused&&(node as HTMLVideoElement).currentTime>0&&Number(getComputedStyle(node).opacity)>.9)).toBe(true);
+  await page.mouse.move(0,0);
+  await expect.poll(()=>video.evaluate(node=>(node as HTMLVideoElement).paused&&Number(getComputedStyle(node).opacity)<.1)).toBe(true);
+});

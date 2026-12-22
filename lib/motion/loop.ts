@@ -16,7 +16,10 @@ const tick = (time:number) => lenis?.raf(time * 1000);
 export function startMotionLoop(mode: MotionMode = 'full') {
   stopMotionLoop();
   if (mode === 'calm' || !matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)').matches) return null;
-  lenis = new Lenis({autoRaf:false,lerp:0.075,wheelMultiplier:0.85,smoothWheel:true,syncTouch:false,virtualScroll:data=>interceptor?.(data) ?? true});
+  // naiveDimensions: read the page height live. <html> is height:100%, so its box never changes when
+  // content grows and Lenis's ResizeObserver never fires. A height cached mid-navigation (before /work's
+  // cards rendered) left a scroll limit of 1px, and the page ignored the wheel.
+  lenis = new Lenis({autoRaf:false,naiveDimensions:true,lerp:0.075,wheelMultiplier:0.85,smoothWheel:true,syncTouch:false,virtualScroll:data=>interceptor?.(data) ?? true});
   lenis.on('scroll',ScrollTrigger.update);
   // A native scroll — a focus ring pulling a control into view, an anchor jump,
   // the browser clamping after the document shrinks — moves the window without

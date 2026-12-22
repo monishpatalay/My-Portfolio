@@ -21,8 +21,8 @@
     cursor: var(--portfolio-link-cursor);
   }
 
-  /* Set by ProjectCard once the pointer rests over a playing preview. */
-  .portfolio-shell .rail-card[data-cursor-hidden] {
+  /* Set by ProjectPreview once the pointer rests over a playing preview. */
+  .portfolio-shell [data-preview-host][data-cursor-hidden] {
     --portfolio-cursor: none;
     --portfolio-link-cursor: none;
   }
@@ -68,7 +68,7 @@
     transition: opacity var(--dur-250, 250ms) ease-out;
   }
 
-  .rail-card[data-preview-hovered]:not([data-cursor-hidden]) .project-preview-sound,
+  [data-preview-host][data-preview-hovered]:not([data-cursor-hidden]) .project-preview-sound,
   .project-preview-sound:focus-visible {
     opacity: 1;
     pointer-events: auto;
