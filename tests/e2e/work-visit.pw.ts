@@ -32,3 +32,19 @@ for(const slug of ['lecture-copilot','airbnc'])test(`case study preview plays on
   await page.mouse.move(0,0);
   await expect.poll(()=>video.evaluate(node=>(node as HTMLVideoElement).paused&&Number(getComputedStyle(node).opacity)<.1)).toBe(true);
 });
+
+// Airbnc's last section is short: scrolled too far, the "Next project" panel covers it.
+for(const slug of ['lecture-copilot','airbnc'])test(`contents links bring their section into clear view: ${slug}`,async({page})=>{
+  await ready(page,`/work/${slug}`);
+  const links=page.locator('.toc a'),count=await links.count();
+  for(let i=0;i<count;i++){
+    await links.nth(i).scrollIntoViewIfNeeded();await page.waitForTimeout(300);
+    await links.nth(i).click();
+    const section=page.locator(`#section-${i}`);
+    await expect(section).toBeFocused();
+    const {top,uncovered}=await section.evaluate(node=>({top:node.getBoundingClientRect().top,uncovered:document.querySelector('.next-project')!.closest('[data-stack]')!.getBoundingClientRect().top-node.getBoundingClientRect().bottom}));
+    expect(top,`section ${i} clears the header`).toBeGreaterThan(93);
+    if(i<count-1)expect(top,`section ${i} is near the top`).toBeLessThan(130);
+    expect(uncovered,`section ${i} is not covered`).toBeGreaterThanOrEqual(0);
+  }
+});

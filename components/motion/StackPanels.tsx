@@ -42,6 +42,18 @@ function clear(panel: HTMLElement) {
   panel.style.transform = panel.style.borderRadius = panel.style.filter = panel.style.overflow = '';
 }
 
+// Scroll position that puts an in-page link's target just below the header, but never so far that the
+// next panel starts sliding over the one it is in (a short last section would end up covered).
+export function anchorTop(target: HTMLElement): number {
+  const top = target.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+  const panel = target.closest<HTMLElement>('.is-stacking');
+  const next = panel?.nextElementSibling;
+  if (!panel || !next) return top;
+  const stuckAt = scrollY + next.getBoundingClientRect().top - panel.offsetHeight - parseFloat(panel.style.getPropertyValue('--stack-top'));
+  // Already stuck: the panel has stopped moving, so its measured position is off by the scroll since.
+  return Math.min(stuckAt, top - Math.max(0, scrollY - stuckAt));
+}
+
 export default function StackPanels() {
   const {mode} = useMotionMode();
   const path = usePathname();

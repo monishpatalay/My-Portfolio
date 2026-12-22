@@ -8,7 +8,7 @@ import {MotionConfig} from 'motion/react';
 import {startMotionLoop,stopMotionLoop,getLenis} from '@/lib/motion/loop';
 import {MotionModeContext,useMotionModeState} from '@/lib/motion/governor';
 import {dur} from '@/lib/motion/tokens';
-import StackPanels from './StackPanels';
+import StackPanels,{anchorTop} from './StackPanels';
 import ScrollHighlight from './ScrollHighlight';
 const Particles=dynamic(()=>import('@/components/particles/ParticleCanvas'),{ssr:false});
 export default function MotionRoot({children}:PropsWithChildren){const state=useMotionModeState();const path=usePathname();const progress=useRef<HTMLDivElement>(null);const lastPath=useRef<string|null>(null);
@@ -41,7 +41,7 @@ export default function MotionRoot({children}:PropsWithChildren){const state=use
  // Fonts are not the only thing that resizes the page: the rail's pin length is
  // derived from its track width, and covers stream in from the CMS after first
  // paint. Refresh once everything has loaded so the pin cannot be short.
- const onLoad=()=>ScrollTrigger.refresh();if(document.readyState==='complete')onLoad();else addEventListener('load',onLoad);const click=(event:MouseEvent)=>{const a=(event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');if(!a||event.metaKey||event.ctrlKey)return;const id=a.getAttribute('href');if(!id||id==='#'||id==='#ask')return;const target=document.getElementById(id.slice(1));if(!target)return;event.preventDefault();const lenis=getLenis();if(lenis)lenis.scrollTo(target,{offset:-90,duration:dur.reveal,onComplete:()=>{target.tabIndex=-1;target.focus({preventScroll:true});}});else target.scrollIntoView();history.replaceState(null,'',id);};document.addEventListener('click',click);return()=>{cancelAnimationFrame(frame);removeEventListener('load',onLoad);document.removeEventListener('click',click);};},[path]);
+ const onLoad=()=>ScrollTrigger.refresh();if(document.readyState==='complete')onLoad();else addEventListener('load',onLoad);const click=(event:MouseEvent)=>{const a=(event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');if(!a||event.metaKey||event.ctrlKey)return;const id=a.getAttribute('href');if(!id||id==='#'||id==='#ask')return;const target=document.getElementById(id.slice(1));if(!target)return;event.preventDefault();const lenis=getLenis(),top=anchorTop(target);if(lenis)lenis.scrollTo(top,{duration:dur.reveal,onComplete:()=>{target.tabIndex=-1;target.focus({preventScroll:true});}});else scrollTo(0,top);history.replaceState(null,'',id);};document.addEventListener('click',click);return()=>{cancelAnimationFrame(frame);removeEventListener('load',onLoad);document.removeEventListener('click',click);};},[path]);
  useEffect(()=>{const update=()=>{if(progress.current)progress.current.style.transform=`scaleX(${scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)})`;};addEventListener('scroll',update,{passive:true});update();return()=>removeEventListener('scroll',update);},[path]);
  return <MotionModeContext.Provider value={state}><MotionConfig reducedMotion={state.mode==='calm'?'always':'never'}><div className="portfolio-shell"><div className="grain" aria-hidden="true"/><Particles/><StackPanels/><ScrollHighlight/><div className="reading-progress" ref={progress} aria-hidden="true"/>{children}</div></MotionConfig></MotionModeContext.Provider>;
 }
