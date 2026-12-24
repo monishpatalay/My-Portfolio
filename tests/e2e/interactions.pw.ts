@@ -29,6 +29,8 @@ test('chat opens, validates, mocks success, feedback, reset, Escape and focus',a
   await page.route('**/api/chat/feedback',r=>r.fulfill({status:200,json:{ok:true}}));
   await ready(page,'/');const launcher=page.locator('.chat-launcher');await launcher.click();await settleFullscreen(page);
   const panel=page.getByRole('dialog',{name:'Monish’s AI assistant'});
+  const character=page.getByLabel('Make the character block and punch');
+  await expect(launcher).toHaveCSS('opacity','0');await expect(launcher).toHaveAttribute('inert','');await expect(character).toBeHidden();
   await expect(panel).toBeVisible();await expect(page.getByLabel('Your question')).toBeFocused();await expect(page.getByLabel('Send question')).toBeDisabled();
   await page.getByLabel('Your question').fill('  ');await expect(page.getByLabel('Send question')).toBeDisabled();
   await page.getByLabel('Help improve').check();
@@ -41,6 +43,7 @@ test('chat opens, validates, mocks success, feedback, reset, Escape and focus',a
   await info.attach('chat-axe',{body:JSON.stringify(violations),contentType:'application/json'});expect.soft(violations).toEqual([]);
   await page.getByLabel('Reset conversation').click();await expect(page.locator('.chat-message')).toHaveCount(0);
   await page.keyboard.press('Escape');await expect(panel).toBeHidden();await expect(launcher).toBeFocused();
+  await expect(launcher).toHaveCSS('opacity','1');await expect(launcher).not.toHaveAttribute('inert');await expect(character).toBeVisible();
   await page.keyboard.press('Control+k');await expect(panel).toBeVisible();await page.getByLabel('Close assistant').click();await expect(panel).toBeHidden();
 });
 
