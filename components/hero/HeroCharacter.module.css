@@ -3,6 +3,9 @@
 .stage{position:absolute;inset:0;opacity:0;transition:opacity var(--dur-slow) var(--ease-out);border-radius:var(--radius-card)}
 .stage:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
 .character[data-ready] .stage{opacity:1}
+.character[data-lost] .stage{opacity:1;background:url(/images/character-still.webp) center/auto 100% no-repeat}
+/* Browsers paint a dropped canvas as a white box. Visibility, because the canvas sets its own display inline. */
+.character[data-lost] canvas{visibility:hidden}
 .bubble{position:absolute;top:2%;left:56%;max-width:min(250px,60%);padding:10px 14px;border:1px solid var(--hairline-strong);border-radius:16px 16px 16px 4px;background:var(--glass);backdrop-filter:blur(12px);box-shadow:var(--shadow-panel);color:var(--text);font-size:14px;line-height:1.35;pointer-events:none;animation:pop var(--dur-base) var(--ease-out) both}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.96)}}
 @media(max-width:1023px){.character{position:relative;inset:auto;width:min(100%,340px);height:clamp(280px,44svh,400px);margin:24px auto 0}}

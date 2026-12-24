@@ -86,3 +86,28 @@ button {
 .text-link,.project-links a,.footer-bottom a{display:inline-flex;align-items:center;min-height:44px}.toc a{display:flex;align-items:center;min-height:32px}
 @media(max-width:1199px){.hero{justify-content:flex-start;padding-top:128px}}
 @media(max-width:400px){.nav-fullscreen{display:none}.nav-ai{white-space:nowrap}}
+/* Stands in for the particles when 3D graphics fail (ParticleCanvas). */
+.particle-poster{position:absolute;right:2%;top:12%;width:56%;height:74%;background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 10%,transparent),transparent 66%)}
+.particle-poster::before,.particle-poster::after{content:'';position:absolute;inset:17%;border:1px solid var(--hairline);border-radius:50%;transform:rotate(-30deg) scaleX(1.5)}
+.particle-poster::after{inset:25%;transform:rotate(35deg) scaleX(1.7)}
+/* Behind the chat on phones, where the panel covers the page: a tap here closes it. */
+.chat-scrim{display:none}
+@media(max-width:640px){.chat-scrim{display:block;position:fixed;inset:0;z-index:55;background:#0008}.particle-poster{width:100%;right:-35%;opacity:.5}}
+/* Comfortable tap targets on touch screens (44px; links inside a sentence get what their line allows). */
+@media(max-width:640px),(pointer:coarse){
+.wordmark{padding-block:7px}
+.nav-links a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+.nav-actions button,.button.nav-ai,.chat-heading button,.draw-actions .chip,.site-footer summary,.skills-more summary,.toc a,.contact-email>a,.footer-top>a{min-height:44px}
+.chat-heading button{min-width:44px}
+.chat-form button{width:44px;min-height:44px}
+.chat-privacy{gap:0 7px;align-items:center;padding-bottom:4px}
+.chat-privacy label{min-height:44px}
+.chat-privacy summary{padding-block:15px}
+.contact-email>a,.footer-top>a{display:inline-flex;align-items:center}
+.site-footer summary{padding-block:13px}
+.toc a,.tab{min-width:44px}
+.skills-used{line-height:2}
+.skills-used a{padding-block:5px}
+.sample-digits>div{display:grid;grid-template-columns:repeat(5,1fr)}
+.sample-digits button{width:auto;height:44px}
+}

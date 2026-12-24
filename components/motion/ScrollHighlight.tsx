@@ -8,7 +8,7 @@ import {useMotionMode} from '@/lib/motion/governor';
 // reading order, as they rise past a line just below the middle of the screen, so the line being read is
 // always lit. Scrolling back up dims them again.
 //
-// Words are Ranges painted through the CSS Custom Highlight API (::highlight in styles/motion.css), so the
+// Words are Ranges painted through the CSS Custom Highlight API (::highlight, see PAINT), so the
 // DOM React rendered is never split or rewritten. Browsers without the API simply show plain text.
 
 const BLOCKS = 'h1,h2,h3,h4,p,li,dt,blockquote,figcaption';
@@ -18,6 +18,11 @@ const SKIP = 'a,button,nav,time,small,code,pre,summary,.timeline-when,.tech-line
 // section moving until its bottom has passed this line, so it is never covered half-read.
 export const LIT_AT = 0.62;
 const SOFT_LINES = 1.5; // lines just below it that are half lit, so the edge isn't a hard cut
+
+// Words not yet reached are dimmed, and the line or so at the edge is half lit. Mixed from each section's own
+// --text, so it suits light and dark. Added from here because Next's CSS parser warns about ::highlight.
+const PAINT = `::highlight(scroll-dim){color:color-mix(in srgb,var(--text) 22%,transparent)}
+::highlight(scroll-near){color:color-mix(in srgb,var(--text) 58%,transparent)}`;
 
 type Word = {range: Range; y: number};
 type Block = {el: HTMLElement; words: Word[]; line: number; lit: number; near: number};
@@ -47,6 +52,9 @@ export default function ScrollHighlight() {
     const dim = new Highlight(), near = new Highlight();
     CSS.highlights.set('scroll-dim', dim);
     CSS.highlights.set('scroll-near', near);
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(PAINT);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     let blocks: Block[] = [];
     let frame = 0;
 
@@ -124,6 +132,7 @@ export default function ScrollHighlight() {
       removeEventListener('resize', schedule);
       CSS.highlights.delete('scroll-dim');
       CSS.highlights.delete('scroll-near');
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(other => other !== sheet);
     };
   }, [mode, path]);
   return null;

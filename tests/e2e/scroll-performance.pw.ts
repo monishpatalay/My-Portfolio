@@ -80,15 +80,13 @@ test('headed heap after twenty route changes',async({page},info)=>{
   await info.attach('heap',{body:JSON.stringify({before,after,growth}),contentType:'application/json'});expect(growth).toBeLessThanOrEqual(.2);
 });
 
-test('WebGL context loss shows fallback',async({page},info)=>{
-  test.skip(info.project.name!=='chromium');await ready(page,'/?tier=3');
-  await page.waitForFunction(()=>document.querySelector('canvas')||document.querySelector('.particle-poster'),{timeout:10000});
-  const result=await page.evaluate(()=>{
-    const canvas=document.querySelector('canvas');const gl=canvas?.getContext('webgl2');
-    if(!gl)return 'unavailable';const extension=gl.getExtension('WEBGL_lose_context');if(!extension)return 'extension-unavailable';extension.loseContext();return 'lost';
-  });
-  test.skip(result!=='lost',`MANUAL CHECK NEEDED: ${result}; this device did not expose a usable particle context.`);
-  await expect(page.locator('.particle-poster')).toBeVisible();
+for(const [path,standIn] of [['/','[data-lost]'],['/work?tier=3','.particle-poster']])test(`WebGL context loss shows fallback: ${path}`,async({page},info)=>{
+  test.skip(info.project.name!=='chromium');await ready(page,path);
+  await page.waitForFunction(()=>document.querySelector('canvas'),undefined,{timeout:10000});await page.waitForTimeout(1500);
+  await expect(page.locator(standIn)).toHaveCount(0);
+  await page.evaluate(()=>document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  await expect(page.locator(standIn)).toBeVisible();
+  await expect(page.locator('canvas:visible')).toHaveCount(0);// browsers paint a dropped canvas as a white box
 });
 
 test('hidden tab rAF suspension',async({page,context},info)=>{

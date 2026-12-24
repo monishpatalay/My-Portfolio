@@ -29,7 +29,7 @@ test('chat opens, validates, mocks success, feedback, reset, Escape and focus',a
   await page.route('**/api/chat/feedback',r=>r.fulfill({status:200,json:{ok:true}}));
   await ready(page,'/');const launcher=page.locator('.chat-launcher');await launcher.click();await settleFullscreen(page);
   const panel=page.getByRole('dialog',{name:'Monish’s AI assistant'});
-  const character=page.getByLabel('Make the character block and punch');
+  const character=page.getByLabel('Punch the character');
   await expect(launcher).toHaveCSS('opacity','0');await expect(launcher).toHaveAttribute('inert','');await expect(character).toBeHidden();
   await expect(panel).toBeVisible();await expect(page.getByLabel('Your question')).toBeFocused();await expect(page.getByLabel('Send question')).toBeDisabled();
   await page.getByLabel('Your question').fill('  ');await expect(page.getByLabel('Send question')).toBeDisabled();

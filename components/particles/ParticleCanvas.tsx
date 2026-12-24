@@ -3,6 +3,7 @@
 import {Component,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import * as THREE from 'three';
+import '@/lib/three-log';
 import {GPUComputationRenderer} from 'three/examples/jsm/misc/GPUComputationRenderer.js';
 import gsap from 'gsap';
 import {usePathname} from 'next/navigation';
@@ -31,5 +32,7 @@ export default function ParticleCanvas(){const tier=useTier();const {mode}=useMo
  // The dust field is the same on every page but home (where the hero character stands instead);
  // only the error page gets the 404 numerals.
  useEffect(()=>{const known=path==='/'||path==='/work'||path.startsWith('/work/')||path==='/playground';queueMicrotask(()=>setShape(known?'halo':'404'));},[path]);
- return <div className="particle-shell" aria-hidden="true">{ready&&tier>1&&!failed&&path!=='/'&&<Boundary fallback={null}><Canvas frameloop="never" camera={{position:[0,0,7],fov:50}} dpr={[1,tier===3?2:1.5]} gl={{alpha:true,antialias:false,powerPreference:'low-power'}}><Scene tier={tier} shape={shape} calm={mode==='calm'} onFail={fail}/></Canvas></Boundary>}</div>;
+ // Stands in for the particles if the browser's 3D graphics fail.
+ const poster=<div className="particle-poster"/>;
+ return <div className="particle-shell" aria-hidden="true">{failed&&path!=='/'&&poster}{ready&&tier>1&&!failed&&path!=='/'&&<Boundary fallback={poster}><Canvas frameloop="never" camera={{position:[0,0,7],fov:50}} dpr={[1,tier===3?2:1.5]} gl={{alpha:true,antialias:false,powerPreference:'low-power'}}><Scene tier={tier} shape={shape} calm={mode==='calm'} onFail={fail}/></Canvas></Boundary>}</div>;
 }

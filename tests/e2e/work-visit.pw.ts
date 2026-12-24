@@ -48,3 +48,16 @@ for(const slug of ['lecture-copilot','airbnc'])test(`contents links bring their 
     expect(uncovered,`section ${i} is not covered`).toBeGreaterThanOrEqual(0);
   }
 });
+
+for(const path of ['/','/work'])test(`Back returns to where the reader left ${path}`,async({page})=>{
+  await ready(page,path);await page.mouse.move(720,500);
+  for(let i=0;i<8;i++){await page.mouse.wheel(0,400);await page.waitForTimeout(90);}
+  await page.waitForTimeout(2500);
+  const left=await page.evaluate(()=>scrollY);expect(left).toBeGreaterThan(500);
+  await page.locator('.project-title a').first().evaluate(link=>(link as HTMLAnchorElement).click());
+  await expect(page.locator('.case-hero')).toBeAttached();
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+  await page.goBack();await expect(page).toHaveURL(new RegExp(`${path}$`));
+  await page.waitForTimeout(1500);
+  expect(Math.abs(await page.evaluate(()=>scrollY)-left)).toBeLessThan(5);
+});
